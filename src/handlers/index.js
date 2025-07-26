@@ -12,7 +12,7 @@
  * @param {IBook[]} books
  */
 export const filterCurrentYearBooks = (books) => {
-  const currentYear = new Date().getFullYear();
+  // const currentYear = new Date().getFullYear();
   return books.map((e) => {
     const books = [...(e.books || [])];
     return {
@@ -22,7 +22,7 @@ export const filterCurrentYearBooks = (books) => {
           books.filter(
             (a) => a.title.split("/")[0].trim() === e.title.split("/")[0].trim()
           ).length > 1
-            ? e.createdDate.includes(currentYear.toString())
+            ? e.isActive // createdDate.includes(currentYear.toString())
             : true;
         return isNotDuplicated;
       }),
