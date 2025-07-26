@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { FaBook, FaDownload } from "react-icons/fa";
 import { Link, useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -17,6 +17,7 @@ const useQuery = () => new URLSearchParams(useLocation().search);
 const SubjectsPage = () => {
   const query = useQuery();
   const semesterId = query.get("semesterId");
+  const [showDownloadText, setShowDownloadText] = useState(false);
 
   const dispatch = useDispatch();
   const { /* path: breadCrumbPath,  */ navigateAndPushState } =
@@ -48,6 +49,13 @@ const SubjectsPage = () => {
       dispatch(getStages());
     }
   }, [dispatch, semesterId, semesters.length, levels.length, stages.length]);
+
+  const handleShowDownloadText = () => {
+    setShowDownloadText(true);
+    setTimeout(() => {
+      setShowDownloadText(false);
+    }, 1000);
+  };
 
   const handleSubjectClick = async (subject) => {
     const breadcrumb = {
@@ -119,6 +127,7 @@ const SubjectsPage = () => {
                           : (import.meta.env.DEV ? baseURL : "") + book.path
                       }
                       download={book?.title + ".pdf"}
+                      onClick={handleShowDownloadText}
                       className="mt-2 inline-flex items-center justify-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-800 transition"
                     >
                       <FaDownload />
@@ -135,6 +144,14 @@ const SubjectsPage = () => {
               )}
             </div>
           ))}
+
+          {showDownloadText && (
+            <div className="fixed bottom-[5%] left-1/2 transform -translate-x-1/2 transition-opacity duration-300 ease-in-out opacity-100">
+              <div className="bg-black bg-opacity-50 text-white rounded-full px-6 py-2 whitespace-nowrap">
+                جاري التجميل ....
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
