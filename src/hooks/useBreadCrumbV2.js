@@ -132,7 +132,7 @@ export const getDataAndHandleBreadCrumb = async ({ getPath, url }) => {
       path.push({
         label: level.title,
         _id: level._id,
-        to: `/Subjects?semesterId=${level._id}`,
+        to: `/Subjects?semesterId=${semester._id}`,
       });
     }
 
