@@ -2,7 +2,9 @@ import axios from "axios";
 
 console.log(import.meta.env);
 
-export const baseURL = import.meta.env.VITE_BASE_URL || "https://ynafs.com";
+export const baseURL = import.meta.env.DEV
+  ? import.meta.env.VITE_BASE_URL || "https://ynafs.com"
+  : "https://ynafs.com";
 const uri = new URL(baseURL);
 const axiosRequest = axios.create({ baseURL });
 
