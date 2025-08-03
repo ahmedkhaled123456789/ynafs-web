@@ -1,14 +1,9 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { FaBookOpen } from "react-icons/fa";
 import { useLocation } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import {
-  getLevels,
-  getSemesters,
-  // getStages,
-} from "../store/categoriesSlice";
 import { useBreadCrumbV2 } from "../hooks/useBreadCrumbV2";
 import BreadcrumbV2 from "../components/BreadcrumbV2";
+import {  useGetLevelsQuery, useLazyGetSemestersQuery } from "../services/educationApi";
 
 const useQuery = () => {
   return new URLSearchParams(useLocation().search);
@@ -17,24 +12,27 @@ const useQuery = () => {
 const LevelsPage = () => {
   const query = useQuery();
   const stageId = query.get("stageId");
-  const dispatch = useDispatch();
-  const { levels, loading, error } = useSelector((state) => state.category);
+
+  React.useEffect(() => {
+    console.log("stageId from query:", stageId);
+  }, [stageId]);
   const { path: breadCrumbPath, navigateAndPushState } = useBreadCrumbV2();
 
-  useEffect(() => {
-    if (stageId) {
-      const state = window.history.state;
-      console.log({ state });
-      dispatch(getLevels({ stageId, getPath: !state?.breadcrumbPath?.length }));
-      // dispatch(getStages(stageId));
-    }
-  }, [dispatch, stageId]);
+   const {
+    data: levels = [],
+    isLoading,
+    isError,
+   } = useGetLevelsQuery(stageId, {
+    skip: !stageId,
+  });
+
+  // طلب البيانات الخاصة بالترم عند الضغط على مستوى معين
+  const [triggerGetSemesters] = useLazyGetSemestersQuery();
 
   const handleLevelClick = async (level) => {
     const breadcrumb = [
       {
         label: level.title,
-        // to: `/LevelsPage${location.search || ""}`,
         id: level._id,
       },
     ];
@@ -42,15 +40,12 @@ const LevelsPage = () => {
     if (level.subLevels && level.subLevels.length > 0) {
       navigateAndPushState(`/subLevels?levelId=${level._id}`, breadcrumb);
     } else {
-      const resultAction = await dispatch(getSemesters(level._id));
-      const data = resultAction.payload;
-      if (Array.isArray(data) && data.length === 1) {
-        // breadcrumb.push({
-        //   label: data[0].title,
-        //   to: `${location.pathname}${location.search || ""}`,
-        //   id: data[0]._id,
-        // });
-        navigateAndPushState(`/Subjects?semesterId=${data[0]._id}`, breadcrumb);
+      const result = await triggerGetSemesters(level._id).unwrap();
+      if (Array.isArray(result) && result.length === 1) {
+        navigateAndPushState(
+          `/subjects?semesterId=${result[0]._id}`,
+          breadcrumb
+        );
       }
     }
   };
@@ -67,17 +62,21 @@ const LevelsPage = () => {
         <h1 className="text-3xl font-bold mb-8">الصفوف الدراسية</h1>
 
         {/* حالة التحميل */}
-        {loading.levels && (
+        {isLoading && (
           <div className="text-gray-600 text-lg py-8">
             جاري تحميل الصفوف الدراسية...
           </div>
         )}
 
-        {/* عرض الأخطاء */}
-        {error.levels && <p className="text-red-500 text-lg">{error.levels}</p>}
+        {/* حالة الخطأ */}
+        {isError && (
+          <div className="text-red-500 text-lg py-8">
+            حدث خطأ أثناء تحميل الصفوف.
+          </div>
+        )}
 
-        {/* عرض البيانات عند انتهاء التحميل */}
-        {!loading.levels && levels.length > 0 && (
+        {/* عرض البيانات */}
+        {!isLoading && levels.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 w-full max-w-5xl">
             {levels.map((level) => (
               <div
@@ -96,8 +95,7 @@ const LevelsPage = () => {
           </div>
         )}
 
-        {/* في حالة لا يوجد بيانات */}
-        {!loading.levels && levels.length === 0 && (
+        {!isLoading && levels.length === 0 && (
           <div className="text-gray-600 py-6">لا توجد صفوف متاحة حاليًا.</div>
         )}
       </div>

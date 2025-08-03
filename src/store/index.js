@@ -1,9 +1,12 @@
 import { configureStore } from "@reduxjs/toolkit";
-import categoriesReducer from "./categoriesSlice";
+import { educationApi } from "../services/educationApi"; // RTK Query
+
 const store = configureStore({
   reducer: {
-    category: categoriesReducer,
+    [educationApi.reducerPath]: educationApi.reducer,
   },
+  middleware: (getDefaultMiddleware) =>
+    getDefaultMiddleware().concat(educationApi.middleware),
 });
 
 export default store;

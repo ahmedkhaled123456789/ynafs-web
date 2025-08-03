@@ -1,8 +1,6 @@
-import { useEffect } from "react";
 import { FaCalendarAlt } from "react-icons/fa";
 import { Link, useLocation } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import { getSemesters } from "../store/categoriesSlice";
+import { useGetSemestersQuery } from "../services/educationApi"; // ← hook from RTK Query
 
 const useQuery = () => {
   return new URLSearchParams(useLocation().search);
@@ -12,14 +10,14 @@ const SemestersPage = () => {
   const query = useQuery();
   const levelId = query.get("levelId");
 
-  const dispatch = useDispatch();
-  const { semesters, loading, error } = useSelector((state) => state.category);
-
-  useEffect(() => {
-    if (levelId) {
-      dispatch(getSemesters(levelId));
-    }
-  }, [dispatch, levelId]);
+  const {
+    data: semesters = [],
+    isLoading,
+    isError,
+    error,
+  } = useGetSemestersQuery(levelId, {
+    skip: !levelId,
+  });
 
   return (
     <div
@@ -28,13 +26,17 @@ const SemestersPage = () => {
     >
       <h1 className="text-3xl font-bold mb-8">الفصل الدراسي</h1>
 
-      {loading && <p className="text-gray-500">جاري التحميل...</p>}
-      {error && <p className="text-red-500">{error}</p>}
+      {isLoading && <p className="text-gray-500">جاري التحميل...</p>}
+      {isError && (
+        <p className="text-red-500">
+          {error?.data?.message || "حدث خطأ أثناء تحميل البيانات"}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full max-w-3xl">
         {semesters.map((semester) => (
           <Link
-            to={`/Subjects?semesterId=${semester._id}`}
+            to={`/subjects?semesterId=${semester._id}`}
             key={semester._id}
             className="bg-white rounded-2xl shadow-md p-6 flex flex-col items-center justify-center hover:bg-[#0093e9] hover:text-white transition"
           >
@@ -47,6 +49,10 @@ const SemestersPage = () => {
           </Link>
         ))}
       </div>
+
+      {!isLoading && semesters.length === 0 && (
+        <p className="text-gray-600 py-8">لا توجد فصول متاحة حالياً.</p>
+      )}
     </div>
   );
 };

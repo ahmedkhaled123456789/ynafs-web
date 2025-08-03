@@ -1,72 +1,74 @@
-import { useEffect } from "react";
+import {
+  useLazyGetSemestersQuery,
+  useGetSubLevelsQuery,
+} from "../services/educationApi";
 import { FaBookOpen } from "react-icons/fa";
 import { useLocation } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import {
-  getSubLevels,
-  getSemesters,
-} from "../store/categoriesSlice";
 import { useBreadCrumbV2 } from "../hooks/useBreadCrumbV2";
 import BreadcrumbV2 from "../components/BreadcrumbV2";
+
 
 const useQuery = () => {
   return new URLSearchParams(useLocation().search);
 };
-
 const SubLevelsPage = () => {
   const query = useQuery();
   const levelId = query.get("levelId");
-  const dispatch = useDispatch();
   const { path: breadCrumbPath, navigateAndPushState } = useBreadCrumbV2();
 
-  // نجيب subLevels والloading والerror
-  const { subLevels, loading, error } = useSelector(
-    (state) => state.category
-  );
+  const {
+    data: subLevels = [],
+    isLoading,
+    isError,
+    error,
+  } = useGetSubLevelsQuery(levelId, { skip: !levelId });
 
-  // 1. Load data when levelId changes
-  useEffect(() => {
-    if (levelId) {
-      const state = window.history.state;
-      console.log({ state });
-      dispatch(
-        getSubLevels({ levelId, getPath: !state?.breadcrumbPath?.length })
-      );
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [levelId]);
+  // هنا بنستخدم الـ lazy query
+  const [fetchSemesters, { data: semesters = [], isLoading: loadingSemesters }] = useLazyGetSemestersQuery();
 
   const handleLevelClick = async (subLevel) => {
     const breadcrumb = {
       label: subLevel.title,
-      // to: `/subLevels${location.search || ""}`,
       id: subLevel._id,
     };
 
-    const resultAction = await dispatch(getSemesters(subLevel._id));
-    const data = resultAction.payload;
+    try {
+      // استدعي جلب الفصول الدراسية (semesters) عند الضغط
+      const result = await fetchSemesters(subLevel._id).unwrap();
 
-    if (Array.isArray(data) && data.length === 1) {
-      navigateAndPushState(`/Subjects?semesterId=${data[0]._id}`, breadcrumb);
-    } else if (Array.isArray(data) && data.length > 1) {
-      navigateAndPushState(`/Semesters?subLevelId=${subLevel._id}`, breadcrumb);
+      if (result.length === 1) {
+        navigateAndPushState(
+          `/subjects?semesterId=${result[0]._id}`,
+          breadcrumb
+        );
+      } else if (result.length > 1) {
+        navigateAndPushState(
+          `/semesters?subLevelId=${subLevel._id}`,
+          breadcrumb
+        );
+      }
+    } catch (err) {
+      console.error("Failed to fetch semesters:", err);
     }
   };
 
   return (
     <div dir="rtl" className="min-h-screen bg-gray-100">
-      {/* Breadcrumb */}
       <BreadcrumbV2 data={breadCrumbPath} nextPageTitle="المواد الدراسية" />
 
       <div className="flex flex-col items-center p-12">
         <h1 className="text-3xl font-bold mb-8">الصفوف الفرعية</h1>
 
-        {loading?.subLevels && (
+        {isLoading && (
           <p className="text-blue-500 animate-pulse text-lg">جاري التحميل...</p>
         )}
-        {error?.subLevels && <p className="text-red-500">{error?.subLevels}</p>}
+        {isError && (
+          <p className="text-red-500">
+            {error?.data?.message || "حدث خطأ أثناء تحميل البيانات"}
+          </p>
+        )}
 
-        {!loading?.subLevels && subLevels.length === 0 && (
+        {!isLoading && subLevels.length === 0 && (
           <p className="text-gray-500 text-md">لا توجد صفوف فرعية متاحة.</p>
         )}
 

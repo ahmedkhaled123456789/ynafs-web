@@ -10,14 +10,14 @@ import SubLevelsPage from "../pages/SubLevelsPage";
 const Routers = () => {
   return (
     <Routes>
-      <Route path="/" element={<StagesPage to="/" />} />
-      <Route path="LevelsPage" element={<LevelsPage />} />
-      <Route path="subLevels" element={<SubLevelsPage />} />
-      <Route path="Semesters" element={<SemestersPage />} />
-      <Route path="Subjects" element={<SubjectsPage />} />
-      <Route path="Units" element={<UnitsPage />} />
-      <Route path="Lessons" element={<LessonsPage />} />
-    </Routes>
+  <Route path="/" element={<StagesPage />} />
+  <Route path="/levels" element={<LevelsPage />} />
+  <Route path="/sublevels" element={<SubLevelsPage />} />
+  <Route path="/semesters" element={<SemestersPage />} />
+  <Route path="/subjects" element={<SubjectsPage />} />
+  <Route path="/units" element={<UnitsPage />} />
+  <Route path="/lessons" element={<LessonsPage />} />
+</Routes>
   );
 };
 
